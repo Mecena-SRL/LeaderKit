@@ -44,7 +44,7 @@ jobs:
         run: |
           pkgutil --expand "build/installer/dmg/Installa LeaderKit.pkg" build/expanded
           test -x build/expanded/LeaderKit-component.pkg/Scripts/postinstall
-          pkgutil --payload-files build/expanded/LeaderKit-component.pkg | grep -q "LeaderKit/LeaderKit.drfx"
+          pkgutil --payload-files build/installer/LeaderKit-component.pkg | grep -q "LeaderKit/LeaderKit.drfx"
       - uses: actions/upload-artifact@v4
         with:
           name: LeaderKit-macOS-dmg
