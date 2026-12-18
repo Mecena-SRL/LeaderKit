@@ -1,0 +1,51 @@
+#!/bin/bash
+# SPDX-License-Identifier: GPL-3.0-or-later
+# LeaderKit: sostituisce l'effetto tra i template di Fusion. Toglie ogni versione installata prima
+# (LeaderKit.drfx, LeaderKit-<versione>.drfx, i .setting sciolti di Edit/Generators/LeaderKit e lo script 0.x),
+# per l'utente e per tutto il Mac, poi copia il .drfx nuovo nei template dell'utente: lo stesso posto dove lo
+# mette Resolve quando apri un .drfx. I clip gia' sulle timeline e le immagini di Genera (~/.leaderkit) restano.
+# Solo per i test: LEADERKIT_ROOT (prefisso dei percorsi di sistema), LEADERKIT_HOME (cartella dell'utente).
+ROOT="${LEADERKIT_ROOT:-}"
+PAYLOAD="$ROOT/Library/Application Support/LeaderKit/LeaderKit.drfx"
+FUSION="Library/Application Support/Blackmagic Design/DaVinci Resolve/Fusion"
+
+HOME_DIR="${LEADERKIT_HOME:-}"
+OWNER=""
+if [[ -z "$HOME_DIR" ]]; then
+  OWNER="$(stat -f%Su /dev/console 2>/dev/null)"
+  if [[ -n "$OWNER" && "$OWNER" != "root" ]]; then
+    HOME_DIR="$(dscl . -read "/Users/$OWNER" NFSHomeDirectory 2>/dev/null | sed -n 's/^NFSHomeDirectory: //p')"
+  fi
+fi
+
+clean() {   # $1: cartella Fusion
+  local f="$1"
+  [[ -d "$f" ]] || return 0
+  shopt -s nullglob nocaseglob
+  rm -f "$f/Templates/"LeaderKit*.drfx
+  shopt -u nullglob nocaseglob
+  rm -rf "$f/Templates/Edit/Generators/LeaderKit"
+  rm -f "$f/Scripts/Utility/LeaderKit.py"
+  rm -rf "$f/LeaderKit/leaderkit" "$f/LeaderKit/presets" "$f/LeaderKit/VERSION"
+}
+
+clean "$ROOT/$FUSION"
+[[ -n "$HOME_DIR" ]] && clean "$HOME_DIR/$FUSION"
+
+if [[ -z "$HOME_DIR" ]]; then
+  # nessun utente collegato: tutto il Mac (anche questa cartella e' letta da Resolve)
+  mkdir -p "$ROOT/$FUSION/Templates"
+  cp "$PAYLOAD" "$ROOT/$FUSION/Templates/LeaderKit.drfx"
+  chmod 644 "$ROOT/$FUSION/Templates/LeaderKit.drfx"
+  exit 0
+fi
+DEST="$HOME_DIR/$FUSION/Templates"
+if [[ -n "$OWNER" ]]; then
+  sudo -u "$OWNER" mkdir -p "$DEST"     # cartelle dell'utente, non di root
+else
+  mkdir -p "$DEST"
+fi
+cp "$PAYLOAD" "$DEST/LeaderKit.drfx"
+chmod 644 "$DEST/LeaderKit.drfx"
+[[ -n "$OWNER" ]] && chown "$OWNER" "$DEST/LeaderKit.drfx"
+exit 0

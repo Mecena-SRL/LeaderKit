@@ -488,7 +488,7 @@ def test_inspector_pages(built):
     text = open(HEAD(built, "cinema")).read()
     for page in build_fx.PAGES:
         assert 'Page = "%s"' % page in text and 'ICS_ControlPage = "%s"' % page in text
-    for page in ("Produzione", "Post", "Taratura"):                   # schede della 0.10 accorpate
+    for page in ("Produzione", "Post"):                               # schede della 0.10 accorpate
         assert 'Page = "%s"' % page not in text
     inst = re.findall(r"InstanceInput \{[^}]*\}", text)
     assert inst and all("Page = " in i for i in inst)
@@ -1682,9 +1682,9 @@ print(table.concat(names, " "))
 """
 
 
-def run_vis(built, tmp_path, **inputs):
-    text = open(HEAD(built)).read()
-    m = re.search(r'VisCode = Input \{ Value = ("(?:[^"\\]|\\.)*")', text)
+def run_vis(built, tmp_path, _setting=None, _key="VisCode", **inputs):
+    text = open(_setting or HEAD(built)).read()
+    m = re.search(r'\b%s = Input \{ Value = ("(?:[^"\\]|\\.)*")' % _key, text)
     code = m.group(1)[1:-1].encode().decode("unicode_escape").encode("latin-1").decode("utf-8")
     script = tmp_path / "vis.lua"
     script.write_text(VIS_LUA)
@@ -1706,6 +1706,30 @@ def test_panel_shows_only_what_matters(built, tmp_path):
     dpp = IDS.index("dpp_uk")
     assert run_vis(built, tmp_path, Preset=dpp)["BarsType"] == "true"
     assert run_vis(built, tmp_path, Preset=IDS.index("cinema_dcp"))["BarsType"] == "false"
+
+
+def test_burnin_panel_shows_only_what_matters(built, tmp_path):
+    """Burn-in: contatore, TC grande, watermark, mascherino, cursore, bande, contorno ed elenco dei canali
+    mostrano le loro voci solo quando servono; in partenza nascoste se i default non le usano."""
+    setting = os.path.join(built, "LeaderKit Burn-in.setting")
+
+    def vis(**kw):
+        return run_vis(built, tmp_path, _setting=setting, _key="BVisCode", **kw)
+    v = vis(BFrame=0, BBig=0, BWater=1, BWaterPre=0, BWater2=0, BMatte=0, BSizeMode=1, BBands=0, BOutline=1,
+            BChList=0)
+    assert v["BFrameMode"] == v["BBigPos"] == v["SecBig"] == v["BWater2Pre"] == v["BMatteRatio"] == "false"
+    assert v["BSize"] == v["BBandAlpha"] == v["BChPos"] == v["BMatteAlpha"] == "false"
+    assert v["BWaterText"] == "true" and v["BRecipient"] == "true" and v["BOutlineW"] == "true"
+    v = vis(BFrame=1, BBig=1, BWater=1, BWaterPre=3, BWater2=1, BMatte=len(build_fx.MATTES) - 1, BSizeMode=3,
+            BBands=1, BOutline=0, BChList=1)
+    assert v["BFrameMode"] == v["BBigColor"] == v["SecBig"] == v["BWater2Pre"] == v["BMatteRatio"] == "true"
+    assert v["BSize"] == v["BBandAlpha"] == v["BChName"] == v["BMatteAlpha"] == "true"
+    assert v["BWaterText"] == "false" and v["BWater2Text"] == "true" and v["BOutlineW"] == "false"
+    text = open(setting).read()
+    assert re.search(r"\bBBigPct = \{[^\n]*IC_Visible = false", text)          # TC grande spento di default
+    assert not re.search(r"\bBWaterText = \{[^\n]*IC_Visible = false", text)   # watermark 1 acceso di default
+    # la fase e Aggiorna rimettono in ordine il pannello
+    assert re.search(r"\bBPhase = \{[^\n]*BVisCode", text) and re.search(r"\bBUpdate = \{[^\n]*BVisCode", text)
 
 
 def test_inspector_help_and_tips(built):

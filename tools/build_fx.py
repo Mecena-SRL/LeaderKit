@@ -490,7 +490,7 @@ def field(presets, key):
     return pv(presets, key)
 
 
-PAGES = ["Progetto", "Dati", "Slate", "Countdown", "Guide", "Tecnico"]
+PAGES = ["Progetto", "Dati", "Slate", "Countdown", "Taratura", "Guide", "Tecnico"]
 
 PRODUCTION_FIELDS = [("Title", "Titolo", None), ("Production", "Produzione", "PRODUCTION"),
                      ("Producer", "Produttore", "PRODUCER"), ("Director", "Regia", "DIRECTOR"),
@@ -640,7 +640,7 @@ STARS_POS = ["Angoli dell'area utile (dentro le frame lines)", "Angoli del quadr
 HELP = {
     "Progetto": ("Come si usa", "1. Trascina LeaderKit dove inizia il leader (anche a timeline vuota).\n"
                  "2. Scegli lo standard e la durata del programma.\n"
-                 "3. Premi Genera: durata esatta, start TC, audio, marker, coda, burn-in e taratura.\n"
+                 "3. Premi Genera (in fondo a questa scheda): durata esatta, start TC, audio, marker, coda, burn-in e taratura.\n"
                  "4. Dopo aver cambiato standard, stile, tema o taratura premi di nuovo Genera.\n"
                  "Rimuovi cancella solo cio' che ha creato LeaderKit. Passa con il mouse sulle voci per una spiegazione.", 6),
     "Dati": ("Dati della slate", "Compaiono solo i campi compilati; i testi lunghi si riducono e, se serve, finiscono con '…'.\n"
@@ -650,12 +650,17 @@ HELP = {
               "Titolo in PNG: sostituisce il titolo di testo.\n"
               "Loghi: PNG o JPG, larghezza in % del quadro, margini fissi; anche sulla coda.\n"
               "Colori: testo, sfondo ed evidenza valgono per slate e coda.", 5),
-    "Countdown": ("Countdown, tema e taratura", "Stile: disegno di cerchi, croce e cifra.\n"
+    "Countdown": ("Countdown e tema", "Stile: disegno di cerchi, croce e cifra.\n"
                   "Tema: Nero (leader digitale SMPTE RP 428-6), Grigio medio (SMPTE Universal), Bianco (Academy), "
                   "Grigio scuro (orologio TV) o Personalizzato con i tuoi colori.\n"
                   "Disco: riempie l'interno del cerchio.\n"
-                  "Taratura: Genera la disegna nel gamma e nei primari di uscita; premi Genera dopo aver cambiato stile o tema.\n"
-                  "Pallino: segna l'ultimo fotogramma prima del programma.", 7),
+                  "Logo e dati: riquadri neri sopra e sotto il cerchio.\n"
+                  "Pallino: segna l'ultimo fotogramma prima del programma.", 6),
+    "Taratura": ("Strumenti di taratura", "Immagine disegnata da Genera intorno al cerchio del countdown, alla "
+                 "risoluzione e nel gamma e nei primari di uscita.\n"
+                 "Ogni strumento: Mostra (spento, normale, piccolo, grande) e sotto la spiegazione: norma, a cosa "
+                 "serve, come si legge.\n"
+                 "Dopo aver cambiato strumenti, stile o tema del countdown premi di nuovo Genera.", 5),
     "Guide": ("Frame lines e safe area", "Formati letterbox o pillarbox a pixel interi e pari, con la risoluzione reale.\n"
               "Safe action 93% e safe title 90% (EBU R95).\n"
               "Accendendo una guida compare il suo colore.\n"
@@ -712,11 +717,12 @@ def head_inputs():
     def hb(page):
         return [page + "Help", page + "HelpT"]
     prog = ["SecPreset"] + hb("Progetto") + ["Preset", "Reel", "DurSel", "SecSlots"] + [i for _, i, _ in SLOT_INPUTS] + [
-        "ProgramTC", "Breaks", "MarkersOn", "MarkerEvery", "TailOn", "Generate", "Remove", "Guide", "Duration",
-        "Info", "SecCustom", "Custom", "BarsSec", "SlateSec", "GapSec", "CountFrom", "TailSec"]
+        "ProgramTC", "SecCustom", "Custom", "BarsSec", "SlateSec", "GapSec", "CountFrom", "TailSec",
+        "SecMarkers", "Breaks", "MarkersOn", "MarkerEvery", "TailOn",
+        "SecRun", "Generate", "Remove", "Guide", "Duration", "Info"]
     out = [(x, "Progetto") for x in prog]
     data = (["SecProd"] + hb("Dati") + [f for f, _, _ in PRODUCTION_FIELDS] + ["DateAuto", "DateToday", "SecPost"]
-            + [f for f, _, _ in POST_FIELDS] + ["Phase"] + [f for f, _, _ in STATUSES] + ["Note"])
+            + [f for f, _, _ in POST_FIELDS] + ["SecState", "Phase"] + [f for f, _, _ in STATUSES] + ["Note"])
     out += [(x, "Dati") for x in data]
     slate = (["SecStyle"] + hb("Slate") + ["SlateStyle", "TitleImage", "TitlePick", "TitleImageSize",
              "SecLogo", "Logo", "LogoPick", "LogoPos", "LogoSize", "Logo2", "Logo2Pick", "LogoPos2", "LogoSize2",
@@ -725,9 +731,10 @@ def head_inputs():
     cd = (["SecCd"] + hb("Countdown") + ["CdStyle", "CdTheme", "CdDisc", "CdCF"]
           + [p + ch for p, _, _ in CD_COLORS for ch in ("Red", "Green", "Blue")]
           + ["SecCdBox", "CdLogo", "CdLogoSize", "CdInfo"] + [k for k, _, _, _ in CD_FIELDS]
-          + ["SecCal", "CalOn", "CalGammaRef"] + cal_inputs()
           + ["SecEnd", "EndDot", "EndDotPos", "EndDotSize"])
     out += [(x, "Countdown") for x in cd]
+    cal = ["SecCal"] + hb("Taratura") + ["CalOn", "CalGammaRef"] + cal_inputs()
+    out += [(x, "Taratura") for x in cal]
     guides = (["SecGuides"] + hb("Guide") + ["GuidesSlate", "GuidesCd"]
               + [x for k in GUIDE_KEYS for x in [k] + ["C%s%s" % (k, ch) for ch in ("Red", "Green", "Blue")]])
     out += [(x, "Guide") for x in guides]
@@ -1520,21 +1527,23 @@ def head(std=None):
     for cat, inp, label in SLOT_INPUTS:
         prog += tip(uc_combo(inp, label, [x[0] for x in SLOTS[cat]]), T["Slot"])
     prog += (tip(uc_text("ProgramTC", "Durata (HH:MM:SS:FF)"), T["ProgramTC"])
-             + tip(uc_combo("Breaks", "Break pubblicitari", BREAKS), T["Breaks"])
-             + tip(uc_check("MarkersOn", "Marker di fine rullo", 1), T["MarkersOn"])
-             + tip(uc_slider("MarkerEvery", "Rullo ogni (min, 0 = standard)", 0, 60, 0, integer=False), T["MarkerEvery"])
-             + tip(uc_check("TailOn", "Inserisci la coda", 1), T["TailOn"])
-             + tip(uc_button("Generate", "Genera sulla timeline", engine("generate", std)), T["Generate"])
-             + tip(uc_button("Remove", "Rimuovi elementi generati", engine("remove", std)), T["Remove"])
-             + uc_text("Guide", "Esito", lines=6, read_only=True)
-             + uc_text("Duration", "Durata del programma", read_only=True)
-             + uc_text("Info", "Timecode", lines=2, read_only=True)
              + uc_label("SecCustom", "Durate del leader (standard Personalizzato)", fold=6)
              + tip(uc_check("Custom", "Personalizza le durate", 0), T["Custom"])
              + uc_slider("BarsSec", "Barre (s)", 0, 60, 0) + uc_slider("SlateSec", "Slate (s)", 0, 30, 8)
              + uc_slider("GapSec", "Nero prima del programma (s)", 0, 10, 2)
              + uc_slider("CountFrom", "Countdown da (0 = nessuno)", 0, 11, 8)
-             + uc_slider("TailSec", "Coda (s)", 0, 30, 8))
+             + uc_slider("TailSec", "Coda (s)", 0, 30, 8)
+             + uc_label("SecMarkers", "Marker e coda")
+             + tip(uc_combo("Breaks", "Break pubblicitari", BREAKS), T["Breaks"])
+             + tip(uc_check("MarkersOn", "Marker di fine rullo", 1), T["MarkersOn"])
+             + tip(uc_slider("MarkerEvery", "Rullo ogni (min, 0 = standard)", 0, 60, 0, integer=False), T["MarkerEvery"])
+             + tip(uc_check("TailOn", "Inserisci la coda", 1), T["TailOn"])
+             + uc_label("SecRun", "Genera")
+             + tip(uc_button("Generate", "Genera sulla timeline", engine("generate", std)), T["Generate"])
+             + tip(uc_button("Remove", "Rimuovi elementi generati", engine("remove", std)), T["Remove"])
+             + uc_text("Guide", "Esito", lines=6, read_only=True)
+             + uc_text("Duration", "Durata del programma", read_only=True)
+             + uc_text("Info", "Timecode", lines=2, read_only=True))
     today_code = 'pcall(function() tool:SetInput("Date", os.date("%d/%m/%Y")) end)'
     data = uc_label("SecProd", "Produzione") + help_block("Dati")
     data += "".join(uc_text(f, label) for f, label, _ in PRODUCTION_FIELDS)
@@ -1542,10 +1551,11 @@ def head(std=None):
              + uc_button("DateToday", "Oggi", today_code)
              + uc_label("SecPost", "Post-produzione"))
     data += "".join(uc_text(f, label) for f, label, _ in POST_FIELDS)
+    data += uc_label("SecState", "Stato di lavorazione e note")
     data += tip(uc_combo("Phase", "Fase di lavorazione", PHASES), T["Phase"])
     data += "".join(tip(uc_combo(f, label, STATUS_VALUES), T["Status"]) for f, label, _ in STATUSES)
     data += uc_text("Note", "Note (riga libera)")
-    slate = (uc_label("SecStyle", "Slate") + help_block("Slate")
+    slate = (uc_label("SecStyle", "Stile e titolo") + help_block("Slate")
              + tip(uc_combo("SlateStyle", "Stile della slate", SLATE_STYLES), T["SlateStyle"])
              + tip(uc_text("TitleImage", "Titolo in PNG (file)", on_change=image_script("TitleImage", "sync")), T["TitleImage"])
              + uc_button("TitlePick", "Scegli il titolo in PNG...", image_script("TitleImage", "pick"))
@@ -1561,7 +1571,7 @@ def head(std=None):
              + tip(uc_slider("LogoSize2", "Larghezza del secondo logo (%)", 5, 100, 12, integer=False), T["LogoSize"])
              + tip(uc_check("LogoOnTail", "Loghi anche sulla coda", 0), T["LogoOnTail"])
              + uc_label("SecLook", "Colori di slate, coda e grafica") + tip(color_controls(), T["Colors"]))
-    cd = (uc_label("SecCd", "Countdown") + help_block("Countdown")
+    cd = (uc_label("SecCd", "Stile e tema") + help_block("Countdown")
           + tip(uc_combo("CdStyle", "Stile del countdown", CD_STYLES), T["CdStyle"])
           + tip(uc_combo("CdTheme", "Tema (sfondo e colori)", [t[0] for t in CD_THEMES], on_change=vis), T["CdTheme"])
           + tip(uc_combo("CdDisc", "Disco dentro il cerchio", CD_DISC, on_change=vis), T["CdDisc"])
@@ -1572,14 +1582,14 @@ def head(std=None):
           + hide(uc_slider("CdLogoSize", "Dimensione del riquadro del logo (%)", 20, 140, 70, integer=False))
           + tip(uc_check("CdInfo", "Dati sotto il countdown (riquadro nero)", 0, on_change=vis), T["CdInfo"])
           + "".join(hide(uc_check(k, "  " + lab, d)) for k, lab, d, _ in CD_FIELDS)
-          + uc_label("SecCal", "Taratura (immagine creata da Genera)")
-          + tip(uc_check("CalOn", "Strumenti di taratura", 1, on_change=vis), T["CalOn"])
-          + tip(uc_combo("CalGammaRef", "Gamma di riferimento", GAMMA_REFS), T["CalGammaRef"])
-          + "".join(cal_section(f, label) for f, label, _ in CALIBRATION)
           + uc_label("SecEnd", "Ultimo fotogramma del leader (il programma parte al successivo)")
           + tip(uc_check("EndDot", "Pallino sull'ultimo fotogramma", 0, on_change=vis), T["EndDot"])
           + hide(uc_combo("EndDotPos", "Posizione del pallino", END_DOT_POS))
           + hide(uc_slider("EndDotSize", "Diametro del pallino (% dell'altezza)", 1, 20, 5, integer=False)))
+    cal = (uc_label("SecCal", "Taratura (immagine creata da Genera)") + help_block("Taratura")
+           + tip(uc_check("CalOn", "Strumenti di taratura", 1, on_change=vis), T["CalOn"])
+           + tip(uc_combo("CalGammaRef", "Gamma di riferimento", GAMMA_REFS), T["CalGammaRef"])
+           + "".join(cal_section(f, label) for f, label, _ in CALIBRATION))
     guide = (uc_label("SecGuides", "Frame lines e safe area (a pixel interi)") + help_block("Guide")
              + tip(uc_check("GuidesSlate", "Sulla slate (sotto i testi)", 1), T["GuidesSlate"])
              + tip(uc_check("GuidesCd", "Sul countdown e la taratura (Genera impagina la taratura dentro)", 1), T["GuidesCd"])
@@ -1598,7 +1608,7 @@ def head(std=None):
             + tip(uc_check("BeepEach", "Bip anche su 8..3 (non standard)", 0), T["BeepEach"]))
     hidden = uc_hidden("VisCode", "Text") + "".join(uc_hidden(k) for k in HIDDEN_NUM + HIDDEN_GEN) + "".join(uc_hidden(im[0], "Text") for im in GEN_IMAGES)
     uc = (on_page("Progetto", prog) + on_page("Dati", data) + on_page("Slate", slate) + on_page("Countdown", cd)
-          + on_page("Guide", guide) + on_page("Tecnico", tech) + hidden)
+          + on_page("Taratura", cal) + on_page("Guide", guide) + on_page("Tecnico", tech) + hidden)
     shown = re.findall(r"^\t+(\w+) = \{", uc, re.M)
     assert shown[:len(head_inputs())] == [x for x, _ in head_inputs()], "ordine dell'Inspector diverso da head_inputs()"
 
@@ -1982,56 +1992,139 @@ def burn_y(k):
             "(MODE == 'IN' and 0.07 or 2.3 * C)))" % k)
 
 
+BURN_TIME_FIELDS = ["BRec", "BSrc", "BAtc", "BFrame", "BFrameMode", "BBig"]
+BURN_CLIP_FIELDS = ["BClip", "BScene", "BCam", "BReel", "BDate"]
+BURN_PROG_FIELDS = ["BTitle", "BVersion", "BColor", "BFormat", "BAfmt"]
+BIG_INPUTS = ["BBigPos", "BBigPct", "BBigX", "BBigY", "BBigColor"]
+CH_LIST_INPUTS = ["BChName", "BChSrc", "BChFmt", "BChPos"]
+
+
+def burn_visibility_rules():
+    """Voci del burn-in che compaiono solo quando servono (input -> condizione Lua)."""
+    rules = {"BFrameMode": "on('BFrame')", "BMatteRatio": "num('BMatte') == %d" % (len(MATTES) - 1),
+             "BMatteAlpha": "num('BMatte') > 0", "BSize": "num('BSizeMode') == 3",
+             "BBandAlpha": "on('BBands')", "BOutlineW": "on('BOutline')", "SecBig": "on('BBig')",
+             "BRecipient": "on('BWater')"}
+    for k in BIG_INPUTS:
+        rules[k] = "on('BBig')"
+    for k in CH_LIST_INPUTS:
+        rules[k] = "on('BChList')"
+    for sw, st, sp, _, _ in WATER_SLOTS:
+        rules[sw + "Pre"] = "on('%s')" % sw
+        rules[sp] = "on('%s')" % sw
+        rules[st] = "on('%s') and num('%sPre') == 0" % (sw, sw)
+    return rules
+
+
+def burn_defaults_visible(values):
+    """Stato iniziale delle voci condizionate, con i valori di default del pannello."""
+    v = dict(values)
+
+    def num(k):
+        return int(round(float(v.get(k, "0"))))
+
+    def on(k):
+        return num(k) > 0
+    out = {}
+    for k, cond in burn_visibility_rules().items():
+        out[k] = bool(eval(cond, {"num": num, "on": on}))
+    return out
+
+
+def burn_visibility_script(inputs):
+    index = dict((src, i) for i, (src, _) in enumerate(inputs, 1))
+    lines = ["local t = tool", "if not t then return end",
+             "local function num(k) local v = 0 pcall(function() v = t:GetInput(k) or 0 end) return math.floor(v + 0.5) end",
+             "local function on(k) return num(k) > 0 end",
+             "local grp = nil",
+             "pcall(function() grp = t:GetAttrs().TOOLH_GroupParent end)",
+             "local function vis(name, gin, on)",
+             "  pcall(function() t[name]:SetAttrs({ INPB_IC_Visible = on }) end)",
+             "  if grp then pcall(function() grp[gin]:SetAttrs({ INPB_IC_Visible = on }) end) end",
+             "end"]
+    for name, cond in burn_visibility_rules().items():
+        lines.append("vis(%s, %s, (%s) and true or false)" % (lua_string(name), lua_string("Input%d" % index[name]),
+                                                               cond.replace("'", '"')))
+    return "\n".join(lines)
+
+
 def burnin(std=None):
     g = G()
-    phase_script = burn_phase_script()
-    main = (uc_label("SecBurn", "LeaderKit Burn-in %s" % __version__)
-            + uc_combo("BPhase", "Fase di lavoro", [x[0] for x in BURN_PHASES], on_change=phase_script)
-            + uc_button("BUpdate", "Aggiorna dai metadati", engine("burnin", std))
-            + uc_text("BInfo", "Esito", lines=4, read_only=True)
-            + uc_text("BTitleText", "Titolo / produzione (vuoto = dalla slate)")
-            + uc_text("BVersionText", "Versione / fase")
-            + uc_text("BRecipient", "Destinatario (screener, sotto il watermark 1)"))
-    fields = ("".join(uc_check(k, label, 0) for k, label in BURN_FIELDS if k != "BWater")
-              + uc_combo("BFrameMode", "Contatore fotogrammi", FRAME_MODES))
-    water = "".join(uc_check(sw, "Watermark %d" % i, 0)
-                    + uc_combo(sw + "Pre", "Testo pronto %d" % i, ["Personalizzato (scrivi qui sotto)"] + WATER_PRESETS)
-                    + uc_text(st, "Testo personalizzato %d" % i)
-                    + uc_combo(sp, "Posizione watermark %d" % i, WATER_POS)
-                    for i, (sw, st, sp, _, _) in enumerate(WATER_SLOTS, 1))
-    water += (uc_slider("BWaterSize", "Dimensione watermark", 0.02, 0.15, 0.06, integer=False)
-              + uc_slider("BWaterAlpha", "Opacita' watermark", 0, 1, 0.18, integer=False))
-    chans = (uc_label("SecChV", "Canali video letti (nessuno = non legge il video)")
-             + "".join(uc_check("BV%d" % i, "V%d" % i, 1) for i in range(1, CH_N + 1))
-             + uc_label("SecChA", "Canali audio letti (nessuno = nessun TC audio)")
-             + "".join(uc_check("BA%d" % i, "A%d" % i, 1) for i in range(1, CH_N + 1))
-             + uc_label("SecChL", "Elenco dei canali sul video")
-             + uc_check("BChList", "Mostra l'elenco dei canali letti", 0)
-             + uc_check("BChName", "Nome clip", 1)
-             + uc_check("BChSrc", "SRC TC", 1)
-             + uc_check("BChFmt", "Formato audio (sulle righe audio)", 1)
-             + uc_combo("BChPos", "Posizione dell'elenco", CH_POS))
-    look = (uc_combo("BMatte", "Mascherino", [m for m, _ in MATTES])
-            + uc_slider("BMatteRatio", "Rapporto personalizzato (x:1)", 1, 3, 2.39, integer=False)
-            + uc_slider("BMatteAlpha", "Opacita' del mascherino", 0, 1, 1, integer=False)
-            + uc_combo("BPos", "Posizione dei dati", BURN_POS)
-            + uc_combo("BAlign", "Allineamento dei dati", ["Ai bordi (sinistra / destra)", "Centrati nelle celle"])
-            + uc_combo("BSizeMode", "Dimensione dei dati ai lati", BURN_SIZES)
-            + uc_slider("BSize", "Altezza col cursore (% del quadro)", 1, 5, 1.8, integer=False)
-            + uc_combo("BFit", "Testi lunghi e bande strette", BURN_FIT)
-            + uc_combo("BTextColor", "Colore dei dati", [n for n, _ in TEXT_COLORS])
-            + uc_combo("BBigPos", "TC grande: posizione", BIG_POS)
-            + uc_slider("BBigPct", "TC grande: dimensione (% del quadro)", 2, 20, 9, integer=False)
-            + uc_slider("BBigX", "TC grande: sposta in orizzontale (%)", -40, 40, 0, integer=False)
-            + uc_slider("BBigY", "TC grande: sposta in verticale (%)", -40, 40, 0, integer=False)
-            + uc_combo("BBigColor", "TC grande: colore", ["Come i dati"] + [n for n, _ in TEXT_COLORS])
-            + uc_check("BBands", "Bande semitrasparenti dietro ai dati (senza mascherino)", 0)
-            + uc_slider("BBandAlpha", "Opacita' delle bande", 0, 1, 0.6, integer=False)
-            + uc_check("BOutline", "Contorno nero sui dati (leggibili anche sul bianco)", 1)
-            + uc_slider("BOutlineW", "Spessore del contorno", 0, 0.3, 0.08, integer=False))
-    uc = (on_page("Burn-in", main) + on_page("Campi", fields) + on_page("Canali", chans)
-          + on_page("Watermark", water) + on_page("Aspetto", look))
-    uc += (uc_hidden("Seg", "Text") + uc_hidden("SegIdx", "Text") + uc_hidden("BLens", "Text")
+    vis = ('local c = "" pcall(function() c = tool:GetInput("BVisCode") or "" end) '
+           'local f = (c ~= "") and (loadstring or load)(c) if f then pcall(f, tool) end')
+    phase_script = burn_phase_script() + "\n" + vis
+    labels = dict(BURN_FIELDS)
+    # (input, scheda, controllo) nell'ordine dell'Inspector
+    items = [("SecBurn", "Burn-in", uc_label("SecBurn", "LeaderKit Burn-in %s" % __version__)),
+             ("BPhase", "Burn-in", uc_combo("BPhase", "Fase di lavoro", [x[0] for x in BURN_PHASES],
+                                            on_change=phase_script)),
+             ("BUpdate", "Burn-in", uc_button("BUpdate", "Aggiorna dai metadati", engine("burnin", std) + "\n" + vis)),
+             ("BInfo", "Burn-in", uc_text("BInfo", "Esito", lines=4, read_only=True)),
+             ("SecBText", "Burn-in", uc_label("SecBText", "Testi scritti sul video")),
+             ("BTitleText", "Burn-in", uc_text("BTitleText", "Titolo / produzione (vuoto = dalla slate)")),
+             ("BVersionText", "Burn-in", uc_text("BVersionText", "Versione / fase"))]
+    for sec, title, keys in (("SecBTime", "Timecode e fotogrammi", BURN_TIME_FIELDS),
+                             ("SecBClip", "Clip e ripresa", BURN_CLIP_FIELDS),
+                             ("SecBProg", "Programma e formato", BURN_PROG_FIELDS)):
+        items.append((sec, "Campi", uc_label(sec, title)))
+        for k in keys:
+            if k == "BFrameMode":
+                items.append((k, "Campi", uc_combo(k, "Contatore fotogrammi: conta", FRAME_MODES)))
+            else:
+                items.append((k, "Campi", uc_check(k, labels[k], 0,
+                                                   on_change=vis if k in ("BFrame", "BBig") else None)))
+    items.append(("SecChV", "Canali", uc_label("SecChV", "Canali video letti (nessuno = non legge il video)")))
+    items += [("BV%d" % i, "Canali", uc_check("BV%d" % i, "V%d" % i, 1)) for i in range(1, CH_N + 1)]
+    items.append(("SecChA", "Canali", uc_label("SecChA", "Canali audio letti (nessuno = nessun TC audio)")))
+    items += [("BA%d" % i, "Canali", uc_check("BA%d" % i, "A%d" % i, 1)) for i in range(1, CH_N + 1)]
+    items += [("SecChL", "Canali", uc_label("SecChL", "Elenco dei canali sul video")),
+              ("BChList", "Canali", uc_check("BChList", "Mostra l'elenco dei canali letti", 0, on_change=vis)),
+              ("BChName", "Canali", uc_check("BChName", "Nome clip", 1)),
+              ("BChSrc", "Canali", uc_check("BChSrc", "SRC TC", 1)),
+              ("BChFmt", "Canali", uc_check("BChFmt", "Formato audio (sulle righe audio)", 1)),
+              ("BChPos", "Canali", uc_combo("BChPos", "Posizione dell'elenco", CH_POS))]
+    for i, (sw, st, sp, _, _) in enumerate(WATER_SLOTS, 1):
+        items += [("SecW%d" % i, "Watermark", uc_label("SecW%d" % i, "Watermark %d" % i)),
+                  (sw, "Watermark", uc_check(sw, "Mostra il watermark %d" % i, 0, on_change=vis)),
+                  (sw + "Pre", "Watermark", uc_combo(sw + "Pre", "Testo", ["Personalizzato (scrivi qui sotto)"]
+                                                     + WATER_PRESETS, on_change=vis)),
+                  (st, "Watermark", uc_text(st, "Testo personalizzato")),
+                  (sp, "Watermark", uc_combo(sp, "Posizione", WATER_POS))]
+        if i == 1:
+            items.append(("BRecipient", "Watermark", uc_text("BRecipient", "Destinatario (screener, sotto il testo)")))
+    items += [("SecWLook", "Watermark", uc_label("SecWLook", "Aspetto dei watermark")),
+              ("BWaterSize", "Watermark", uc_slider("BWaterSize", "Dimensione", 0.02, 0.15, 0.06, integer=False)),
+              ("BWaterAlpha", "Watermark", uc_slider("BWaterAlpha", "Opacita'", 0, 1, 0.18, integer=False)),
+              ("SecBMatte", "Aspetto", uc_label("SecBMatte", "Mascherino")),
+              ("BMatte", "Aspetto", uc_combo("BMatte", "Mascherino", [m for m, _ in MATTES], on_change=vis)),
+              ("BMatteRatio", "Aspetto", uc_slider("BMatteRatio", "Rapporto personalizzato (x:1)", 1, 3, 2.39, integer=False)),
+              ("BMatteAlpha", "Aspetto", uc_slider("BMatteAlpha", "Opacita' del mascherino", 0, 1, 1, integer=False)),
+              ("SecBData", "Aspetto", uc_label("SecBData", "Dati: posizione e grandezza")),
+              ("BPos", "Aspetto", uc_combo("BPos", "Posizione dei dati", BURN_POS)),
+              ("BAlign", "Aspetto", uc_combo("BAlign", "Allineamento dei dati", ["Ai bordi (sinistra / destra)",
+                                                                                 "Centrati nelle celle"])),
+              ("BSizeMode", "Aspetto", uc_combo("BSizeMode", "Grandezza dei dati", BURN_SIZES, on_change=vis)),
+              ("BSize", "Aspetto", uc_slider("BSize", "Altezza col cursore (% del quadro)", 1, 5, 1.8, integer=False)),
+              ("BFit", "Aspetto", uc_combo("BFit", "Testi lunghi e bande strette", BURN_FIT)),
+              ("BTextColor", "Aspetto", uc_combo("BTextColor", "Colore dei dati", [n for n, _ in TEXT_COLORS])),
+              ("SecBRead", "Aspetto", uc_label("SecBRead", "Leggibilita'")),
+              ("BOutline", "Aspetto", uc_check("BOutline", "Contorno nero sui dati (leggibili anche sul bianco)", 1,
+                                               on_change=vis)),
+              ("BOutlineW", "Aspetto", uc_slider("BOutlineW", "Spessore del contorno", 0, 0.3, 0.08, integer=False)),
+              ("BBands", "Aspetto", uc_check("BBands", "Bande semitrasparenti dietro ai dati (senza mascherino)", 0,
+                                             on_change=vis)),
+              ("BBandAlpha", "Aspetto", uc_slider("BBandAlpha", "Opacita' delle bande", 0, 1, 0.6, integer=False)),
+              ("SecBig", "Aspetto", uc_label("SecBig", "Record TC grande")),
+              ("BBigPos", "Aspetto", uc_combo("BBigPos", "Posizione", BIG_POS)),
+              ("BBigPct", "Aspetto", uc_slider("BBigPct", "Dimensione (% del quadro)", 2, 20, 9, integer=False)),
+              ("BBigX", "Aspetto", uc_slider("BBigX", "Sposta in orizzontale (%)", -40, 40, 0, integer=False)),
+              ("BBigY", "Aspetto", uc_slider("BBigY", "Sposta in verticale (%)", -40, 40, 0, integer=False)),
+              ("BBigColor", "Aspetto", uc_combo("BBigColor", "Colore", ["Come i dati"] + [n for n, _ in TEXT_COLORS]))]
+    inputs = [(k, page) for k, page, _ in items]
+    uc = ""
+    for k, page, ctl in items:
+        uc += on_page(page, ctl)
+    uc += (uc_hidden("BVisCode", "Text") + uc_hidden("Seg", "Text") + uc_hidden("SegIdx", "Text") + uc_hidden("BLens", "Text")
            + uc_hidden("BChLens", "Text")
            + "".join(uc_hidden(k) for k in ("RecStart", "TlFps", "TlDrop", "TlW", "TlH")))
     d = dict((k, 0) for k, _ in BURN_FIELDS)
@@ -2053,6 +2146,13 @@ def burnin(std=None):
     values += [(sw + "Pre", "0") for sw, _, _, _, _ in WATER_SLOTS]
     values += [(st, lua_string(txt)) for _, st, _, _, txt in WATER_SLOTS]
     values += [("BV%d" % i, "1") for i in range(1, CH_N + 1)] + [("BA%d" % i, "1") for i in range(1, CH_N + 1)]
+    values += [("BVisCode", lua_string("local tool = ...\n" + burn_visibility_script(inputs)))]
+    # voci condizionate nascoste in partenza se i default non le richiedono
+    for k, shown in burn_defaults_visible(values).items():
+        if not shown:
+            uc = re.sub(r"(\t+%s = \{.*?)LINKS_Name = " % re.escape(k), r"\1IC_Visible = false, LINKS_Name = ", uc, count=1)
+    shown = re.findall(r"^\t+(\w+) = \{", uc, re.M)
+    assert shown[:len(inputs)] == [x for x, _ in inputs], "ordine dell'Inspector del burn-in diverso da inputs"
     g.controls(values, uc)
 
     def bx(body):
@@ -2140,17 +2240,6 @@ def burnin(std=None):
         nm = "Water%s" % ("" if i == 1 else i)
         g.text(nm, bw("Point(0.5, WY(%d))" % i), "LK.BWaterSize", "Text(%s)" % txt, ["1", "1", "1"])
         top = g.gate("M" + nm, top, [nm], "LK.%s > 0.5" % sw, mix="LK.BWaterAlpha")
-    inputs = ([(x, "Burn-in") for x in ("SecBurn", "BPhase", "BUpdate", "BInfo", "BTitleText", "BVersionText",
-                                        "BRecipient")]
-              + [(k, "Campi") for k, _ in BURN_FIELDS if k != "BWater"] + [("BFrameMode", "Campi")]
-              + [("SecChV", "Canali")] + [("BV%d" % i, "Canali") for i in range(1, CH_N + 1)]
-              + [("SecChA", "Canali")] + [("BA%d" % i, "Canali") for i in range(1, CH_N + 1)]
-              + [(x, "Canali") for x in ("SecChL", "BChList", "BChName", "BChSrc", "BChFmt", "BChPos")]
-              + [(x, "Watermark") for sw, st, sp, _, _ in WATER_SLOTS for x in (sw, sw + "Pre", st, sp)]
-              + [("BWaterSize", "Watermark"), ("BWaterAlpha", "Watermark")]
-              + [(x, "Aspetto") for x in ("BMatte", "BMatteRatio", "BMatteAlpha", "BPos", "BAlign", "BSizeMode",
-                                          "BSize", "BFit", "BTextColor", "BBigPos", "BBigPct", "BBigX", "BBigY",
-                                          "BBigColor", "BBands", "BBandAlpha", "BOutline", "BOutlineW")])
     return group(BURN_NAME, g, top, inputs)
 
 

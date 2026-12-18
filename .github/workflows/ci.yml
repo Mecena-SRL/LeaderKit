@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       macos_dmg:
-        description: "Crea anche il .dmg compresso su runner macOS (hdiutil)"
+        description: "Crea anche l'installer .dmg su runner macOS"
         type: boolean
         default: false
 
@@ -34,11 +34,17 @@ jobs:
           path: dist/
 
   macos-dmg:
-    if: github.event_name == 'workflow_dispatch' && inputs.macos_dmg
+    # installer per Mac (packaging/macos/build_dmg.sh): sulle PR e a richiesta
+    if: github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.macos_dmg)
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
-      - run: python3 tools/build.py
+      - run: ./packaging/macos/build_dmg.sh
+      - name: Contenuto del pacchetto
+        run: |
+          pkgutil --expand "build/installer/dmg/Installa LeaderKit.pkg" build/expanded
+          test -x build/expanded/LeaderKit-component.pkg/Scripts/postinstall
+          pkgutil --payload-files build/installer/LeaderKit-component.pkg | grep -q "LeaderKit/LeaderKit.drfx"
       - uses: actions/upload-artifact@v4
         with:
           name: LeaderKit-macOS-dmg

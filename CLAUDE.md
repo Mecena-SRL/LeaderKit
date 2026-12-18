@@ -8,6 +8,8 @@ Lingua del progetto: italiano (codice, commenti, README, commit).
 - `fx/engine_common.lua`, `fx/engine.lua` (Genera), `fx/engine_burnin.lua`, `fx/image.lua`: script dei bottoni.
 - `fx/overlay.lua`: PNG disegnati in Lua puro (taratura, quadranti, barre SMPTE). Deve girare in LuaJIT e Lua 5.4.
 - `tools/build_fx.py`: costruisce i `.setting` e `dist/LeaderKit-<versione>.drfx`.
+- `packaging/macos/`: installer per Mac (`build_dmg.sh`, solo su macOS; in CI sulle PR e in Release).
+  `scripts/postinstall` toglie ogni LeaderKit vecchio dai template di Fusion; testato in `tests/test_installer.py`.
 - `tests/`: pytest; espressioni e motore eseguiti in `lua5.4` su comp e timeline simulati
   (`tests/lua_harness.lua`, `tests/lua_dump.lua`, `tests/engine_harness.lua`).
 

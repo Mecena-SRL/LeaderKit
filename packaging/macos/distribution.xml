@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<installer-gui-script minSpecVersion="2">
+    <title>LeaderKit @VERSION@</title>
+    <welcome file="welcome.html" mime-type="text/html"/>
+    <license file="license.txt"/>
+    <conclusion file="conclusion.html" mime-type="text/html"/>
+    <options customize="never" require-scripts="false" hostArchitectures="arm64,x86_64"/>
+    <domains enable_localSystem="true"/>
+    <os-version min="11.0"/>
+    <choices-outline>
+        <line choice="leaderkit"/>
+    </choices-outline>
+    <choice id="leaderkit" title="LeaderKit" description="Generatori LeaderKit, LeaderKit Tail e LeaderKit Burn-in per DaVinci Resolve.">
+        <pkg-ref id="it.mecena.leaderkit.pkg"/>
+    </choice>
+    <pkg-ref id="it.mecena.leaderkit.pkg" version="@VERSION@" onConclusion="none">LeaderKit-component.pkg</pkg-ref>
+</installer-gui-script>

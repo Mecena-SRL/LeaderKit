@@ -14,15 +14,18 @@ Versioni e download: [Releases](https://github.com/Mecena-SRL/LeaderKit/releases
 
 ## Installazione
 
-1. Scarica `LeaderKit-<versione>.drfx` dall'ultima release.
-2. Aprilo con doppio clic: Resolve lo installa tra gli effetti. Non servono
-   installer né Python.
-3. Riavvia Resolve. Trovi i generatori in Effetti › Generators › LeaderKit:
-   **LeaderKit** (testa), **LeaderKit Tail** (coda, la inserisce Genera) e
-   **LeaderKit Burn-in**.
+**Mac:** scarica `LeaderKit-<versione>.dmg` dall'ultima release, aprilo e
+lancia **Installa LeaderKit.pkg**. L'installer sostituisce ogni versione
+precedente installata tra gli effetti (le timeline non vengono toccate). Il
+pacchetto non è firmato da Apple: se macOS lo blocca, clic destro › Apri.
 
-Per aggiornare, installa il nuovo `.drfx` sopra il vecchio (stessa cartella
-LeaderKit tra i template). DaVinci Resolve per iPad non è supportato.
+**Windows e Linux (o a mano):** scarica `LeaderKit-<versione>.drfx` e aprilo con
+doppio clic: Resolve lo installa tra gli effetti. Togli prima le versioni vecchie
+dalla cartella dei template di Fusion.
+
+Riavvia Resolve. Trovi i generatori in Effetti › Generators › LeaderKit:
+**LeaderKit** (testa), **LeaderKit Tail** (coda, la inserisce Genera) e
+**LeaderKit Burn-in**. DaVinci Resolve per iPad non è supportato.
 
 ## Uso in quattro passi
 
@@ -431,6 +434,7 @@ fx/overlay.lua        immagini PNG (taratura, quadranti) in Lua puro
 tools/build_fx.py     costruisce dist/LeaderKit-<versione>.drfx (generatori Fusion)
 tools/preview_fx.py   anteprima approssimata di un fotogramma (Pillow, Open Sans se installato)
 tools/matrix_fx.py    provini di slate, countdown e burn-in su tutti i formati (480p → 4K, verticali)
+packaging/macos/      installer per Mac: build_dmg.sh -> dist/LeaderKit-<versione>.dmg (solo su macOS)
 tests/                pytest; espressioni e motore eseguiti in Lua 5.4 su comp e timeline simulati
 docs/release-notes/   note di ogni versione
 ```
@@ -444,7 +448,8 @@ python3 tools/build_fx.py
 La CI esegue test e build a ogni push. Per pubblicare una release si usa
 Actions › **Release** › Run workflow con la versione: il workflow controlla che
 coincida con `src/leaderkit/__init__.py`, poi esegue i test, costruisce il
-`.drfx` e crea tag e release (pre-release per le versioni 0.x).
+`.drfx` e, su un runner macOS, l'installer `.dmg`, poi crea tag e release con
+entrambi allegati (pre-release per le versioni 0.x).
 
 La prima versione, uno script Python da Workspace › Scripts, è documentata in
 [`docs/v0.1-script.md`](docs/v0.1-script.md).
