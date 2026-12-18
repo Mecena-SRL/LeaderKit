@@ -31,22 +31,34 @@ Tutto si adatta da solo al frame rate e alla risoluzione della timeline.
 
 ## 2. Installazione e aggiornamento
 
-1. Scarica `LeaderKit-<versione>.drfx` dalle [Releases](https://github.com/Mecena-SRL/LeaderKit/releases).
-2. Doppio clic sul file: Resolve lo installa. Riavvia Resolve.
-3. In **Effetti › Generators › LeaderKit** trovi *LeaderKit*, *LeaderKit Tail* e *LeaderKit Burn-in*.
+**Mac (consigliato).** Scarica `LeaderKit-<versione>.dmg` dalle
+[Releases](https://github.com/Mecena-SRL/LeaderKit/releases), aprilo e fai doppio clic su
+**Installa LeaderKit.pkg**. L'installer toglie ogni versione precedente installata tra gli effetti (anche
+più versioni insieme, come `LeaderKit-1.1.0.drfx` accanto a `LeaderKit-0.14.0.drfx`) e mette solo la nuova.
+Chiudi Resolve prima di installare, o riavvialo dopo. Il pacchetto non è firmato da Apple: se macOS lo
+blocca, clic destro sul file › **Apri** › **Apri**. Nel disco c'è anche **Disinstalla LeaderKit.command**.
 
-Per aggiornare installa il nuovo `.drfx` sopra il vecchio. I clip già sulla timeline tengono i loro
-valori: premi **Genera** (o **Aggiorna dai metadati** sul burn-in) per applicare le novità.
+**Senza installer (Mac, Windows, Linux).** Scarica `LeaderKit-<versione>.drfx` e aprilo con doppio clic:
+Resolve lo installa. Prima togli le versioni vecchie dalla cartella dei template di Fusion
+(Workspace › Show Folder… o *Fusion/Templates*), altrimenti Resolve può caricarne una vecchia.
+
+In **Effetti › Generators › LeaderKit** trovi *LeaderKit*, *LeaderKit Tail* e *LeaderKit Burn-in*.
+
+I clip già sulla timeline non cambiano: tengono il pannello e i valori della versione con cui li hai
+messi. Per avere le novità trascina un nuovo blocco dagli effetti, oppure premi **Genera** (o
+**Aggiorna dai metadati** sul burn-in) per applicare i calcoli nuovi.
 
 ## 3. Il primo leader in cinque minuti
 
 1. Trascina **LeaderKit** sulla traccia video nel punto dove deve iniziare il leader. Va bene anche
    una timeline vuota; la lunghezza del clip non conta.
 2. Scheda **Progetto**: scegli lo **standard** (vedi sotto) e la **durata del programma**
-   (*Libera* = fino all'ultimo clip; *Slot* = durata fissa della categoria).
+   (*Libera* = fino all'ultimo clip; *Slot* = durata fissa della categoria). La scheda va dall'alto in
+   basso: standard e durata, durate del leader (solo con *Personalizzato*), marker e coda, e in fondo
+   **Genera** con l'esito.
 3. Scheda **Dati**: compila titolo, produzione, regia e i campi che ti servono. Quelli vuoti non
    compaiono.
-4. Premi **Genera sulla timeline**. Leggi i **controlli** nell'esito: ✓ va bene, ⚠ c'è qualcosa da
+4. Premi **Genera sulla timeline** (in fondo alla scheda Progetto). Leggi i **controlli** nell'esito: ✓ va bene, ⚠ c'è qualcosa da
    verificare (frame rate, risoluzione, durata). Genera avvisa ma non blocca.
 5. Fai play sul leader. Se cambi standard, stile, tema o taratura, premi di nuovo **Genera**.
 
@@ -83,7 +95,7 @@ controlli. **Il capitolato del committente vince sempre.**
 
 - **Countdown › Stile**: *Standard* (leader SMPTE), *Pannelli* (leader classico), *Quadrante* (ghiera con i
   valori). **Tema**: nero, grigio medio, bianco, grigio scuro o personalizzato.
-- **Taratura**: accendi *Strumenti di taratura* e scegli i moduli. Genera li disegna alla risoluzione
+- **Taratura** (scheda a sé): accendi *Strumenti di taratura* e scegli i moduli. Genera li disegna alla risoluzione
   esatta della timeline. Servono per fuoco, formato, livelli e gamma; non sostituiscono una sonda.
 - **Guide**: frame lines (1.33 → 2.39 e formato della timeline), safe action 93% e safe title 90%, con un
   colore per ogni linea. Si mostrano sulla slate e/o sul countdown.
@@ -104,7 +116,11 @@ contatore invece scorrono da soli.
 
 ### Fase di lavoro
 
-La **fase** accende i campi giusti; poi puoi cambiarli a mano nella scheda Campi.
+La **fase** accende i campi giusti; poi puoi cambiarli a mano nella scheda Campi, divisa in *Timecode e
+fotogrammi*, *Clip e ripresa*, *Programma e formato*. Le voci che dipendono da un'altra compaiono solo
+quando servono: il tipo di contatore con il contatore acceso, le regolazioni del TC grande con il TC
+grande, testo e posizione di un watermark quando lo accendi, il rapporto con il mascherino
+*Personalizzato*, l'altezza con la grandezza *Cursore*.
 
 | Fase | Cosa mostra |
 |---|---|
