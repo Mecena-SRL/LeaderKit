@@ -27,11 +27,29 @@ jobs:
       - run: python -m pytest -q tests
       - run: python tools/build.py
       - run: python tools/build_fx.py
+      - run: python packaging/linux/build_run.py
       - uses: actions/upload-artifact@v4
         if: matrix.python == '3.13'
         with:
           name: LeaderKit-dist
           path: dist/
+
+  windows-setup:
+    # installer per Windows (packaging/windows/LeaderKit.iss): si installa e si disinstalla davvero sul runner
+    if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: ./packaging/windows/build_setup.ps1
+      - name: Prova su versioni vecchie
+        run: ./packaging/windows/test_setup.ps1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: LeaderKit-windows
+          path: dist/*-windows-setup.exe
 
   macos-dmg:
     # installer per Mac (packaging/macos/build_dmg.sh): sulle PR e a richiesta

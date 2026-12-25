@@ -19,7 +19,14 @@ lancia **Installa LeaderKit.pkg**. L'installer sostituisce ogni versione
 precedente installata tra gli effetti (le timeline non vengono toccate). Il
 pacchetto non è firmato da Apple: se macOS lo blocca, clic destro › Apri.
 
-**Windows e Linux (o a mano):** scarica `LeaderKit-<versione>.drfx` e aprilo con
+**Windows:** scarica e apri `LeaderKit-<versione>-windows-setup.exe` (dalla 1.5.0). **Linux:** `sh
+LeaderKit-<versione>-linux.run`. Entrambi per l'utente corrente, senza amministratore, e sostituiscono le versioni
+vecchie; non ancora provati dentro Resolve.
+
+**Aggiornamenti:** bottone **Controlla aggiornamenti** in fondo alla scheda Progetto e nel Burn-in: dice se c'è una
+versione nuova e scarica l'installer. Timeline e valori inseriti restano.
+
+**A mano:** scarica `LeaderKit-<versione>.drfx` e aprilo con
 doppio clic: Resolve lo installa tra gli effetti. Togli prima le versioni vecchie
 dalla cartella dei template di Fusion.
 

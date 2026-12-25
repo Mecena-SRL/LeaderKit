@@ -463,6 +463,12 @@ def image_script(key, call):
             + "\npcall(function() LK_IMAGE.%s(comp or fusion:GetCurrentComp(), tool, %s%s) end)\n" % (call, args, tail))
 
 
+def update_script():
+    """Script di "Controlla aggiornamenti" (fx/update.lua)."""
+    return ("LK_VERSION = %s\n" % lua_string(__version__) + fx_source("update.lua")
+            + "\npcall(function() LK_UPDATE.run(comp or fusion:GetCurrentComp()) end)\n")
+
+
 def pv(presets, field, default=0, fn=None):
     """Espressione: valore del preset corrente (LK.Preset) per un campo."""
     vals = []
@@ -539,6 +545,7 @@ TIPS = {
     "MarkerEvery": "Minuti tra un cambio rullo e l'altro; 0 = valore dello standard.",
     "TailOn": "Genera mette la coda (tail pop, fine programma) subito dopo l'ultimo fotogramma.",
     "Generate": "Crea o aggiorna tutto sulla timeline. Premilo dopo aver cambiato standard, stile, tema o taratura.",
+    "UpdateCheck": "Chiede a GitHub l'ultima versione e, se vuoi, scarica l'installer. Clip e valori restano.",
     "Remove": "Cancella solo cio' che ha creato LeaderKit: marker, audio, coda, immagini, burn-in.",
     "Custom": "Solo con lo standard Personalizzato: durate di barre, slate, nero, countdown e coda.",
     "DateAuto": "Mostra sempre la data del giorno del render invece del campo Data.",
@@ -708,7 +715,7 @@ HIDDEN_GEN = [k for im in GEN_IMAGES for k in im[2:]]
 def param_names():
     """Parametri del pannello da ricopiare quando Genera ricrea il blocco."""
     skip = ("Generate", "Remove", "Guide", "Duration", "Info", "ColorInfo", "DateToday",
-            "LogoPick", "Logo2Pick", "TitlePick")
+            "LogoPick", "Logo2Pick", "TitlePick", "UpdateCheck")
     return [src for src, _ in head_inputs() if not src.startswith("Sec") and "Help" not in src and src not in skip]
 
 
@@ -719,7 +726,7 @@ def head_inputs():
     prog = ["SecPreset"] + hb("Progetto") + ["Preset", "Reel", "DurSel", "SecSlots"] + [i for _, i, _ in SLOT_INPUTS] + [
         "ProgramTC", "SecCustom", "Custom", "BarsSec", "SlateSec", "GapSec", "CountFrom", "TailSec",
         "SecMarkers", "Breaks", "MarkersOn", "MarkerEvery", "TailOn",
-        "SecRun", "Generate", "Remove", "Guide", "Duration", "Info"]
+        "SecRun", "Generate", "Remove", "Guide", "Duration", "Info", "UpdateCheck"]
     out = [(x, "Progetto") for x in prog]
     data = (["SecProd"] + hb("Dati") + [f for f, _, _ in PRODUCTION_FIELDS] + ["DateAuto", "DateToday", "SecPost"]
             + [f for f, _, _ in POST_FIELDS] + ["SecState", "Phase"] + [f for f, _, _ in STATUSES] + ["Note"])
@@ -1543,7 +1550,8 @@ def head(std=None):
              + tip(uc_button("Remove", "Rimuovi elementi generati", engine("remove", std)), T["Remove"])
              + uc_text("Guide", "Esito", lines=6, read_only=True)
              + uc_text("Duration", "Durata del programma", read_only=True)
-             + uc_text("Info", "Timecode", lines=2, read_only=True))
+             + uc_text("Info", "Timecode", lines=2, read_only=True)
+             + tip(uc_button("UpdateCheck", "Controlla aggiornamenti", update_script()), T["UpdateCheck"]))
     today_code = 'pcall(function() tool:SetInput("Date", os.date("%d/%m/%Y")) end)'
     data = uc_label("SecProd", "Produzione") + help_block("Dati")
     data += "".join(uc_text(f, label) for f, label, _ in PRODUCTION_FIELDS)
@@ -2062,7 +2070,9 @@ def burnin(std=None):
              ("BInfo", "Burn-in", uc_text("BInfo", "Esito", lines=4, read_only=True)),
              ("SecBText", "Burn-in", uc_label("SecBText", "Testi scritti sul video")),
              ("BTitleText", "Burn-in", uc_text("BTitleText", "Titolo / produzione (vuoto = dalla slate)")),
-             ("BVersionText", "Burn-in", uc_text("BVersionText", "Versione / fase"))]
+             ("BVersionText", "Burn-in", uc_text("BVersionText", "Versione / fase")),
+             ("BUpdateCheck", "Burn-in", tip(uc_button("BUpdateCheck", "Controlla aggiornamenti", update_script()),
+                                             TIPS["UpdateCheck"]))]
     for sec, title, keys in (("SecBTime", "Timecode e fotogrammi", BURN_TIME_FIELDS),
                              ("SecBClip", "Clip e ripresa", BURN_CLIP_FIELDS),
                              ("SecBProg", "Programma e formato", BURN_PROG_FIELDS)):

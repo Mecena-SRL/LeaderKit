@@ -1,6 +1,6 @@
 name: Release
 
-# Un tag vX.Y.Z crea la release su GitHub con il .drfx e l'installer .dmg per Mac allegati
+# Un tag vX.Y.Z crea la release su GitHub con il .drfx e gli installer allegati (.dmg Mac, .exe Windows, .run Linux)
 # (pre-release se il tag e' 0.x o contiene un suffisso, es. v1.0.0-rc1).
 # Senza tag: Actions › Release › Run workflow con la versione (es. 0.8.0);
 # il tag vX.Y.Z viene creato da GitHub sull'ultimo commit di main.
@@ -34,8 +34,24 @@ jobs:
           name: dmg
           path: dist/*.dmg
 
+  windows:
+    # installer per Windows: packaging/windows/LeaderKit.iss (Inno Setup)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'workflow_dispatch' && 'main' || github.ref }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: ./packaging/windows/build_setup.ps1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: dist/*-windows-setup.exe
+
   release:
-    needs: dmg
+    needs: [dmg, windows]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -49,9 +65,14 @@ jobs:
       - run: python -m pyflakes src tests tools
       - run: python -m pytest -q tests
       - run: python tools/build_fx.py
+      - run: python packaging/linux/build_run.py
       - uses: actions/download-artifact@v4
         with:
           name: dmg
+          path: dist
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows
           path: dist
       - name: Crea la release
         env:
@@ -62,17 +83,20 @@ jobs:
           grep -q "__version__ = \"${VERSION}\"" src/leaderkit/__init__.py || { echo "Versione diversa da src/leaderkit/__init__.py"; exit 1; }
           NOTES="docs/release-notes/${VERSION}.md"
           [ -f "$NOTES" ] || echo "LeaderKit ${VERSION}" > "$NOTES"
+          # i nomi sono quelli che apre "Controlla aggiornamenti" (fx/update.lua)
+          FILES=("dist/LeaderKit-${VERSION}.drfx" "dist/LeaderKit-${VERSION}.dmg"
+                 "dist/LeaderKit-${VERSION}-windows-setup.exe" "dist/LeaderKit-${VERSION}-linux.run")
           PRE=""
           case "$VERSION" in 0.*|*-*) PRE="--prerelease" ;; esac
           if [ "${{ inputs.draft }}" = "true" ]; then PRE="$PRE --draft"; fi
           # una bozza gia' creata per questa versione si aggiorna (drfx, note, commit) e si pubblica
           if [ "$(gh release view "$TAG" --json isDraft --jq .isDraft 2>/dev/null)" = "true" ]; then
-            gh release upload "$TAG" "dist/LeaderKit-${VERSION}.drfx" "dist/LeaderKit-${VERSION}.dmg" --clobber
+            gh release upload "$TAG" "${FILES[@]}" --clobber
             DRAFT="--draft=false"
             [ "${{ inputs.draft }}" = "true" ] && DRAFT="--draft=true"
             gh release edit "$TAG" --target "$(git rev-parse HEAD)" --title "LeaderKit ${VERSION}" \
               --notes-file "$NOTES" $DRAFT
             exit 0
           fi
-          gh release create "$TAG" "dist/LeaderKit-${VERSION}.drfx" "dist/LeaderKit-${VERSION}.dmg" --target "$(git rev-parse HEAD)" \
+          gh release create "$TAG" "${FILES[@]}" --target "$(git rev-parse HEAD)" \
             --title "LeaderKit ${VERSION}" --notes-file "$NOTES" $PRE

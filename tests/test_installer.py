@@ -3,6 +3,7 @@ di Fusion e lascia solo il nuovo; il disinstallatore toglie tutto. Eseguiti con 
 
 import os
 import subprocess
+import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 MAC = os.path.join(ROOT, "packaging", "macos")
@@ -81,3 +82,38 @@ def test_packaging_files():
     xml = open(os.path.join(MAC, "distribution.xml")).read()
     assert "it.mecena.leaderkit.pkg" in xml and "LeaderKit-component.pkg" in xml
     assert "it.mecena.leaderkit.pkg" in open(os.path.join(MAC, "build_dmg.sh")).read()
+
+
+def test_linux_run(tmp_path):
+    """Il .run toglie le versioni vecchie, mette la nuova, tiene i dati; se e' rovinato non tocca nulla."""
+    sys.path.insert(0, os.path.join(ROOT, "packaging", "linux"))
+    import build_run
+    drfx = tmp_path / "x.drfx"
+    drfx.write_bytes(bytes(range(256)) * 40)
+    path = build_run.build(str(drfx), str(tmp_path))
+    home = tmp_path / "home con spazi"
+    fusion = home / ".local/share/DaVinciResolve/Fusion"
+    for old in ("LeaderKit-1.1.0.drfx", "LeaderKit.drfx", "leaderkit-1.3.0.drfx", "Altro.drfx"):
+        touch(str(fusion / "Templates" / old), "vecchio")
+    touch(str(fusion / "LeaderKit/presets-user/mio.json"))
+    touch(str(home / ".leaderkit/LeaderKit_Taratura_x.png"))
+    env = dict((k, v) for k, v in os.environ.items() if k != "XDG_DATA_HOME")
+    env["HOME"] = str(home)
+
+    def sh(p, *args):
+        return subprocess.run(["sh", str(p)] + list(args), env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+
+    bad = tmp_path / "rovinato.run"
+    bad.write_bytes(open(path, "rb").read()[:-200])
+    assert sh(bad).returncode == 1
+    assert sorted(os.listdir(str(fusion / "Templates"))) == ["Altro.drfx", "LeaderKit-1.1.0.drfx", "LeaderKit.drfx",
+                                                              "leaderkit-1.3.0.drfx"]
+    for _ in range(2):
+        out = sh(path)
+        assert out.returncode == 0, out.stderr
+        assert sorted(os.listdir(str(fusion / "Templates"))) == ["Altro.drfx", "LeaderKit.drfx"]
+    assert (fusion / "Templates/LeaderKit.drfx").read_bytes() == drfx.read_bytes()
+    assert sh(path, "--uninstall").returncode == 0
+    assert os.listdir(str(fusion / "Templates")) == ["Altro.drfx"]
+    assert (fusion / "LeaderKit/presets-user/mio.json").exists()
+    assert (home / ".leaderkit/LeaderKit_Taratura_x.png").exists()

@@ -38,6 +38,17 @@ più versioni insieme, come `LeaderKit-1.1.0.drfx` accanto a `LeaderKit-0.14.0.d
 Chiudi Resolve prima di installare, o riavvialo dopo. Il pacchetto non è firmato da Apple: se macOS lo
 blocca, clic destro sul file › **Apri** › **Apri**. Nel disco c'è anche **Disinstalla LeaderKit.command**.
 
+**Windows.** Scarica `LeaderKit-<versione>-windows-setup.exe` e aprilo: installa per il tuo utente, senza
+privilegi di amministratore, e toglie le versioni vecchie. Non è firmato: se SmartScreen lo ferma, *Ulteriori
+informazioni* › *Esegui comunque*.
+
+**Linux.** Scarica `LeaderKit-<versione>-linux.run` e lancia `sh LeaderKit-<versione>-linux.run`
+(`--uninstall` per toglierlo).
+
+**Aggiornare.** In fondo alla scheda *Progetto* (e nella scheda *Burn-in*) premi **Controlla aggiornamenti**: se c'è
+una versione nuova, con OK il browser scarica l'installer del tuo sistema. Chiudi Resolve, aprilo e riavvia. Il
+controllo parte solo quando premi il bottone. Timeline, valori inseriti, preset utente e immagini di Genera restano.
+
 **Senza installer (Mac, Windows, Linux).** Scarica `LeaderKit-<versione>.drfx` e aprilo con doppio clic:
 Resolve lo installa. Prima togli le versioni vecchie dalla cartella dei template di Fusion
 (Workspace › Show Folder… o *Fusion/Templates*), altrimenti Resolve può caricarne una vecchia.

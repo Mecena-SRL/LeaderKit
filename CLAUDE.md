@@ -10,6 +10,8 @@ Lingua del progetto: italiano (codice, commenti, README, commit).
 - `tools/build_fx.py`: costruisce i `.setting` e `dist/LeaderKit-<versione>.drfx`.
 - `packaging/macos/`: installer per Mac (`build_dmg.sh`, solo su macOS; in CI sulle PR e in Release).
   `scripts/postinstall` toglie ogni LeaderKit vecchio dai template di Fusion; testato in `tests/test_installer.py`.
+- `packaging/windows/` (Inno Setup, `.exe`) e `packaging/linux/` (`.run`): stessi effetti del postinstall Mac.
+- `fx/update.lua`: bottone Controlla aggiornamenti; i nomi dei file della release devono restare quelli che apre.
 - `tests/`: pytest; espressioni e motore eseguiti in `lua5.4` su comp e timeline simulati
   (`tests/lua_harness.lua`, `tests/lua_dump.lua`, `tests/engine_harness.lua`).
 
