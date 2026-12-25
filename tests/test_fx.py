@@ -844,6 +844,45 @@ def run_lua(code):
     return out.stdout.decode()
 
 
+def test_update_button(built):
+    """Controlla aggiornamenti: legge solo il redirect di questo progetto, chiede conferma, apre l'installer del sistema."""
+    lib = 'LK_VERSION = "1.5.0"\n' + open(os.path.join(ROOT, "fx", "update.lua")).read()
+    out = run_lua(lib + """
+local U = LK_UPDATE
+local base = "https://github.com/Mecena-SRL/LeaderKit/releases/tag/"
+print(U.parse(base .. "v1.10.2\\n"))
+for _, bad in ipairs({ "", base .. "v1.2.3-rc1", base .. "v1.2.3'; rm x", base .. "v1.2.3\\nv", "x" .. base .. "v1.2.3",
+    "https://github.com/Altro/LeaderKit/releases/tag/v9.9.9", base .. "v99999.0.0" }) do assert(U.parse(bad) == nil, bad) end
+assert(U.newer("1.5.0", "1.10.0") and not U.newer("1.5.0", "1.5.0") and not U.newer("1.5.0", "1.4.9"))
+local opened, asked, answer, page = nil, {}, {}, nil
+os.execute = function(cmd) opened = cmd end
+io.popen = function() return { read = function() return page end, close = function() end } end
+local c = { AskUser = function(_, _, ctl) asked[#asked + 1] = ctl[1].Default; return answer end }
+local function go(p, ans, platform) page, answer, opened = p, ans, nil; return U.run(c, platform), opened end
+print(go(base .. "v1.5.0", {}, "mac"))
+print(go(base .. "v1.6.0", nil, "mac"))
+for _, p in ipairs({ "mac", "windows", "linux" }) do print(go(base .. "v1.6.0", {}, p)) end
+print(go("", nil, "mac"))
+io.popen = function() error("popen non disponibile") end
+print(go("", {}, "mac"))
+assert(asked[2]:find("valori che hai inserito restano", 1, true))
+""").split("\n")
+    dl = "https://github.com/Mecena-SRL/LeaderKit/releases/download/v1.6.0/LeaderKit-1.6.0"
+    assert out[0] == "1.10.2"
+    assert out[1] == "current\tnil" and out[2] == "cancel\tnil"
+    assert out[3] == "download\t/usr/bin/open '%s.dmg'" % dl
+    assert out[4] == 'download\tstart "" "%s-windows-setup.exe"' % dl
+    assert "'%s-linux.run'" % dl in out[5]
+    assert out[6] == "error\tnil" and "releases/latest" in out[7]
+    # la release allega proprio i file che il bottone apre
+    release = open(os.path.join(ROOT, ".github", "workflows", "release.yml")).read()
+    for ext in (".dmg", "-windows-setup.exe", "-linux.run"):
+        assert '"dist/LeaderKit-${VERSION}%s"' % ext in release
+    for name in ("LeaderKit.setting", "LeaderKit Burn-in.setting"):
+        assert "LK_UPDATE.run" in open(os.path.join(built, name)).read(), name
+    assert "UpdateCheck" not in build_fx.param_names()
+
+
 def test_image_module(tmp_path):
     """Dimensioni di PNG e JPEG dall'intestazione; Scegli... imposta percorso, Loader e dimensioni."""
     from PIL import Image
