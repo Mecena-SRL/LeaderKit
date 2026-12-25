@@ -2263,7 +2263,7 @@ def build():
     with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as zf:
         for name, text in files:
             zf.writestr("Edit/Generators/LeaderKit/" + name, text)
-            with open(os.path.join(out, name), "w") as fh:
+            with open(os.path.join(out, name), "w", encoding="utf-8", newline="\n") as fh:
                 fh.write(text)
     return path
 
