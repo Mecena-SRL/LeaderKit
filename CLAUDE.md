@@ -8,6 +8,7 @@ Lingua del progetto: italiano (codice, commenti, README, commit).
 - `fx/engine_common.lua`, `fx/engine.lua` (Genera), `fx/engine_burnin.lua`, `fx/image.lua`: script dei bottoni.
 - `fx/overlay.lua`: PNG disegnati in Lua puro (taratura, quadranti, barre SMPTE). Deve girare in LuaJIT e Lua 5.4.
 - `tools/build_fx.py`: costruisce i `.setting` e `dist/LeaderKit-<versione>.drfx`.
+- `tools/fcpxml.py`: progetto FCPXML per Final Cut Pro, dagli stessi `fx/standards.json` (sperimentale, #27).
 - `packaging/macos/`: installer per Mac (`build_dmg.sh`, solo su macOS; in CI sulle PR e in Release).
   `scripts/postinstall` toglie ogni LeaderKit vecchio dai template di Fusion; testato in `tests/test_installer.py`.
 - `packaging/windows/` (Inno Setup, `.exe`) e `packaging/linux/` (`.run`): stessi effetti del postinstall Mac.

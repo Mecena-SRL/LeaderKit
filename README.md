@@ -34,6 +34,8 @@ Riavvia Resolve. Trovi i generatori in Effetti › Generators › LeaderKit:
 **LeaderKit** (testa), **LeaderKit Tail** (coda, la inserisce Genera) e
 **LeaderKit Burn-in**. DaVinci Resolve per iPad non è supportato.
 
+**Final Cut Pro (sperimentale):** vedi [Final Cut Pro](#final-cut-pro-sperimentale).
+
 ## Uso in quattro passi
 
 1. Trascina **LeaderKit** dove deve iniziare il leader, anche **a timeline
@@ -418,6 +420,22 @@ una versione di Resolve l'ancoraggio di Text+ non si comporta come previsto,
 "Allineamento dei dati › Centrati nelle celle" li riporta al centro delle loro
 celle. I dati si aggiornano con **Aggiorna dai metadati**, oppure con Genera.
 
+## Final Cut Pro (sperimentale)
+
+Da una copia del repository, con Python 3.9 o successivo:
+
+```bash
+python3 tools/fcpxml.py --standard cinema_dcp --fps 24 --durata 01:30:00:00 --titolo "Il film"
+```
+
+Crea una cartella con un progetto FCPXML, i toni e le immagini: in Final Cut Pro *File › Importa › XML*. Slate, countdown,
+2-pop, sync, coda e marker cadono sugli stessi fotogrammi dei generatori per Resolve (stessa fonte, `fx/standards.json`);
+il programma è un gap da sostituire con il montato. `--help` elenca standard e opzioni; una cartella che esiste già non
+viene mai sovrascritta.
+
+Mancano rispetto a Resolve: taratura, quadranti, orologio, loghi, bip a ogni numero e burn-in. Il file rispetta il DTD
+FCPXML 1.10 di Apple ma **non è ancora stato aperto in Final Cut Pro** (#27), quindi non è negli installer.
+
 ## Aggiungere o modificare uno standard
 
 Modifica `fx/standards.json` (sezioni `presets`, `categories`, `slots`) e
@@ -439,6 +457,7 @@ fx/engine.lua         Genera
 fx/image.lua          logo e titolo in PNG nei Loader (Scegli..., Genera)
 fx/overlay.lua        immagini PNG (taratura, quadranti) in Lua puro
 tools/build_fx.py     costruisce dist/LeaderKit-<versione>.drfx (generatori Fusion)
+tools/fcpxml.py       progetto FCPXML per Final Cut Pro (sperimentale)
 tools/preview_fx.py   anteprima approssimata di un fotogramma (Pillow, Open Sans se installato)
 tools/matrix_fx.py    provini di slate, countdown e burn-in su tutti i formati (480p → 4K, verticali)
 packaging/macos/      installer per Mac: build_dmg.sh -> dist/LeaderKit-<versione>.dmg (solo su macOS)
